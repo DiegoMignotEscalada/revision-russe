@@ -17,11 +17,11 @@ Trois familles de fichiers. Seule la première fait tourner l'application.
 | `style.css` | Toute la mise en forme. |
 | `*.woff2` | Dix fichiers de polices, servis par le site lui-même. |
 | `app.js` | Le moteur : sessions, correction, répétition espacée, statistiques. |
-| `data/lexique.js` | 344 noms et 44 adjectifs, avec leurs douze formes. |
-| `data/bloc2.js` | Verbes, pronoms, comparaison, négation, numéraux. |
-| `data/phrases.js` | 111 phrases en contexte. |
+| `lexique.js` | 344 noms et 44 adjectifs, avec leurs douze formes. |
+| `bloc2.js` | Verbes, pronoms, comparaison, négation, numéraux. |
+| `phrases.js` | 111 phrases en contexte. |
 | `bloc3.js` | Verbes de mouvement à préfixe : 161 cartes. |
-| `data/grammaire.js` | Les 22 points de grammaire et les 51 sous-catégories. |
+| `grammaire.js` | Les 22 points de grammaire et les 51 sous-catégories. |
 | `sw.js` | Le fichier qui permet le fonctionnement hors connexion. |
 | `manifest.json` | Ce qui rend l'application installable sur Android. |
 | `icones/` | Trois icônes PNG. |
@@ -253,7 +253,7 @@ Copier qui produit un texte brut.
 
 **Pour corriger réellement**, sur GitHub :
 
-1. Ouvrez `data/lexique.js` dans le dépôt.
+1. Ouvrez `lexique.js` dans le dépôt.
 2. Cliquez sur l'icône de crayon.
 3. Utilisez la recherche du navigateur pour trouver le mot.
 4. Corrigez la forme fautive.
@@ -290,7 +290,7 @@ si vous ajoutez un bloc de contenu entier.
 ## Ce qui ne demande jamais d'assistance
 
 Pratiquer, consulter les règles, voir les statistiques, exporter, réinstaller,
-corriger une forme, ajouter un mot dans `data/lexique.js` en copiant le modèle du
+corriger une forme, ajouter un mot dans `lexique.js` en copiant le modèle du
 mot voisin : tout cela se fait seul.
 
 Ce pour quoi une aide peut servir un jour : ajouter le bloc des verbes, changer

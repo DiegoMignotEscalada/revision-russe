@@ -1,10 +1,10 @@
 /* Révision de russe. Moteur.
-   Aucune dépendance. Les données viennent de data/*.js et ne sont jamais
+   Aucune dépendance. Les données viennent des fichiers de données et ne sont jamais
    modifiées ici. Ordre des cases partout : N G D A I P. */
 (function () {
 'use strict';
 
-var VERSION = '3.0 — décembre 2026';
+var VERSION = '3.1 — décembre 2026';
 
 /* L'application refuse de s'afficher dans un cadre : un site tiers ne peut
    donc pas la superposer à autre chose pour détourner des appuis. La
@@ -33,9 +33,9 @@ function echSimple(s) {
 
 (function verifierDonnees() {
   var requis = [
-    { nom: 'GRAMMAIRE', fichier: 'data/grammaire.js' },
-    { nom: 'LEXIQUE', fichier: 'data/lexique.js' },
-    { nom: 'PHRASES', fichier: 'data/phrases.js' }
+    { nom: 'GRAMMAIRE', fichier: 'grammaire.js' },
+    { nom: 'LEXIQUE', fichier: 'lexique.js' },
+    { nom: 'PHRASES', fichier: 'phrases.js' }
   ];
   var manquants = requis.filter(function (r) {
     return typeof window[r.nom] === 'undefined' || !window[r.nom];
@@ -53,9 +53,8 @@ function echSimple(s) {
     manquants.map(function (r) {
       return '<li><code>' + echSimple(r.fichier) + '</code></li>';
     }).join('') +
-    '</ul><p>Vérifiez que le dossier <code>data</code> est bien présent à la ' +
-    'racine du site, avec ses trois fichiers, et que les noms sont en ' +
-    'minuscules. Ouvrez l\u2019adresse du fichier directement dans le ' +
+    '</ul><p>Vérifiez que ces fichiers sont bien présents à la racine du ' +
+    'site, et que leurs noms sont en minuscules. Ouvrez l\u2019adresse du fichier directement dans le ' +
     'navigateur : elle doit afficher du code, non « 404 ».</p>' +
     /* location.href est une entrée contrôlable par celui qui fabrique le
        lien : elle ne va jamais dans du HTML sans échappement, même si les
@@ -119,7 +118,7 @@ var SERIES_ADJ = [
 
 /* Le bloc 2 est un fichier de données séparé, chargé après les autres. Son
    absence ne doit pas empêcher l'application de tourner : un dépôt qui n'a pas
-   encore reçu data/bloc2.js reste utilisable sur le bloc 1 seul. */
+   encore reçu bloc2.js reste utilisable sur le bloc 1 seul. */
 var LEX = LEXIQUE, PHR = PHRASES, GRAM = GRAMMAIRE;
 /* Chaque bloc supplémentaire est facultatif et s'ajoute aux précédents. Le
    dernier bloc qui porte un champ `meta` est présenté comme « dernier cours »
@@ -531,7 +530,7 @@ function creerEtat() {
 
 /* -------------------------------------------------------------------- SM‑2 */
 
-function majSM2(e, reussi, uneLettre) {
+function majSM2(e, reussi, uneLettre, decouverte) {
   /* Écart assumé avec SPEC §6.1, qui prescrivait q = 4 en réussite.
      Avec q = 4 la variation de facilité vaut exactement zéro : la facilité ne
      peut alors que baisser, et une carte échouée deux fois reste bloquée au
@@ -541,7 +540,9 @@ function majSM2(e, reussi, uneLettre) {
      suffit de remettre 4 ci-dessous. */
   var q = reussi ? 5 : 2;
   e.tentatives += 1;
-  e.facilite = Math.max(1.3, e.facilite + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
+  /* Un mot ou une phrase du quotidien jamais vus ne peuvent pas être sus :
+     le premier échec renvoie la carte à plus tard sans la classer difficile. */
+  if (!(decouverte && !reussi)) e.facilite = Math.max(1.3, e.facilite + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
   if (reussi) {
     e.repetitions += 1;
     if (e.repetitions === 1) e.intervalle = 1;
@@ -818,6 +819,9 @@ function lancerSession(cartes) {
 function reprendreSession() {
   if (!sess) { rendre('pratiquer'); return; }
   if (sess.phase === 'retour') { sess.i += 1; afficherQuestion(); return; }
+  /* Écran « comparez avec le corrigé » quitté en cours : la question est
+     reposée, sinon Valider resterait sans effet. */
+  if (sess.phase === 'avis') sess.phase = 'question';
   if (sess.q) { dessinerExercice(); return; }
   afficherQuestion();
 }
@@ -860,7 +864,8 @@ function dessinerExercice() {
   } else if (q.sens === 'reconnaissance') {
     h.push('<div class="invite"><span class="ru ' + ech(it.type) + '">' +
       ech(q.attendu) + '</span></div>');
-    h.push('<div class="question">Traduisez en français.' +
+    h.push('<div class="question">' + (it.type !== 'mot' ? 'Traduisez en français.'
+      : it.phrase ? 'Que veut dire cette phrase ?' : 'Que veut dire ce mot ?') +
       (it.precision ? ' <span class="dim">(' + ech(it.precision) + ')</span>'
         : '') + '</div>');
   } else if (it.type === 'mot') {
@@ -894,6 +899,11 @@ function dessinerExercice() {
         return '<button data-choix="' + ech(c) + '" class="ru">' + ech(c) +
           '</button>';
       }).join('') + '</div>');
+  } else if (it.type === 'mot' && q.sens === 'reconnaissance') {
+    h.push('<button class="primaire" id="voir">Voir la réponse</button>');
+    h.push('<div class="e8"></div>');
+    h.push('<button class="petit plein discret" id="nesaispas">Je ne sais pas' +
+      '</button>');
   } else {
     h.push('<input type="text" id="saisie" autocomplete="off" autocapitalize="off" ' +
       'autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" ' +
@@ -928,6 +938,13 @@ function dessinerExercice() {
        vide validée : seule la manière de le dire change. */
     el('nesaispas').addEventListener('click', function () { repondre(''); });
   }
+  if (el('voir')) {
+    el('voir').focus();
+    el('voir').addEventListener('click', function () {
+      if (sess && sess.phase === 'question') demanderAvis(it.fr);
+    });
+    el('nesaispas').addEventListener('click', function () { repondre(''); });
+  }
   Array.prototype.forEach.call(document.querySelectorAll('[data-choix]'),
     function (b) {
       b.addEventListener('click', function () {
@@ -944,7 +961,10 @@ function dessinerExercice() {
 }
 
 function consigne(q) {
-  if (q.sens === 'reconnaissance') return 'Reconnaissance — répondez en français';
+  if (q.sens === 'reconnaissance') {
+    return q.item.type === 'mot' ? 'Reconnaissance — répondez de tête'
+      : 'Reconnaissance — répondez en français';
+  }
   /* « В ou НА ? » ne vaut que pour les cartes de préposition. La version
      précédente l'affichait aussi au-dessus d'un choix entre deux verbes. */
   var preposition = q.genre === 'choix' ||
@@ -1004,15 +1024,9 @@ function repondre(saisie) {
     var cible = normFr(donne);
     reussi = refs.indexOf(cible) >= 0;
     attenduAff = q.item.fr;
-    if (q.item.type === 'mot') {
-      var libre = motFr(donne);
-      reussi = !!libre && (motFr(q.item.fr) === libre || homos.some(function (x) {
-        return String(x.fr || '').replace(/\([^)]*\)/g, '').split(/ \/ |[,;]/)
-          .some(function (g) { return motFr(g) === libre; });
-      }));
-      /* Une traduction peut être juste sans être identique au corrigé. */
-      if (!reussi && libre) { demanderAvis(donne, attenduAff); return; }
-    }
+    /* Mot ou phrase : seul « Je ne sais pas » arrive ici, la réponse se
+       note sur l'écran de comparaison. */
+    if (q.item.type === 'mot') reussi = false;
   } else {
     /* Correction stricte, mais une forme réellement variable ne doit pas
        compter comme faute : тёть à côté de тётей, ре́кам à côté de река́м,
@@ -1031,40 +1045,57 @@ function repondre(saisie) {
   noter(reussi, uneLettre, donne, attenduAff);
 }
 
-/* Traduction en français : article, accents et ponctuation ne comptent pas. */
-function motFr(s) {
-  return normFr(String(s).replace(/œ/gi, 'oe').replace(/[!?.,;:…«»"]/g, ' '))
-    .replace(/^(?:(?:le|la|les|un|une|des|du) |l')/, '').trim();
+/* Du français vers le russe, un autre mot du corpus est accepté quand il
+   couvre toutes les traductions demandées : « homme » admet мужчи́на comme
+   челове́к, « gentil / bon » n'admet pas хоро́ший. */
+function sensDe(x) {
+  return String(x.fr || '').replace(/\([^)]*\)/g, '').split(/ \/ |[,;]/)
+    .map(normFr).filter(Boolean);
 }
-/* Deux mots russes de même traduction exacte sont tous deux acceptés. */
 function synonymes(it) {
-  return LEX.filter(function (x) {
-    return x.type === 'mot' && x !== it && !x.phrase && normFr(x.fr) === normFr(it.fr);
-  }).map(function (x) { return x.lemme; });
+  var voulus = sensDe(it), out = [];
+  if (!voulus.length) return out;
+  LEX.forEach(function (x) {
+    if (x === it || x.phrase || x.type === 'flexion' || !x.lemme) return;
+    var s = sensDe(x);
+    if (voulus.every(function (v) { return s.indexOf(v) >= 0; })) out.push(x.lemme);
+  });
+  return out;
 }
-function demanderAvis(donne, attendu) {
+
+/* Reconnaissance d'un mot ou d'une phrase : on répond de tête, on regarde,
+   on se note. Pas de saisie : sur téléphone, taper la traduction française
+   obligerait à changer de clavier à chaque carte, pour un contrôle que seul
+   l'utilisateur peut faire dès que la traduction n'est pas mot pour mot. */
+function demanderAvis(attendu) {
   sess.phase = 'avis';
-  var h = '<div class="carte entree"><div class="consigne">Comparez avec le ' +
-    'corrigé</div><div class="invite"><span class="ru">' + ech(sess.q.attendu) +
-    '</span></div><div class="question">Votre réponse : ' + ech(donne) +
-    '</div><div class="question"><b>' + ech(attendu) + '</b></div></div>' +
-    '<button class="primaire" id="avis-oui">Même sens : juste</button>' +
-    '<div class="e8"></div><button class="plein" id="avis-non">Sens différent : ' +
-    'faux</button>';
+  var h = '<div class="carte entree"><div class="consigne">Comparez avec ' +
+    'votre réponse</div><div class="invite"><span class="ru">' +
+    ech(sess.q.attendu) + '</span></div><div class="question"><b>' +
+    ech(attendu) + '</b></div></div>' +
+    '<button class="primaire" id="avis-oui">Je le savais</button>' +
+    '<div class="e8"></div><button class="plein" id="avis-non">Je ne le savais ' +
+    'pas</button>';
   el('vue').innerHTML = h;
+  el('avis-oui').focus();
   el('avis-oui').addEventListener('click', function () {
-    if (sess && sess.phase === 'avis') noter(true, false, donne, attendu);
+    if (sess && sess.phase === 'avis') noter(true, false, '', attendu);
   });
   el('avis-non').addEventListener('click', function () {
-    if (sess && sess.phase === 'avis') noter(false, false, donne, attendu);
+    if (sess && sess.phase === 'avis') noter(false, false, '', attendu);
   });
 }
 
 function noter(reussi, uneLettre, donne, attenduAff) {
   var q = sess.q;
   var e = etat.etats[q.carte.id] || (etat.etats[q.carte.id] = creerEtat());
-  if (reussi && q.sens !== 'reconnaissance') e.produitUneFois = true;
-  majSM2(e, reussi, uneLettre);
+  /* Une phrase à comprendre n'est jamais demandée dans l'autre sens : la
+     comprendre vaut production, sinon elle ne serait jamais « acquise ». */
+  if (reussi && (q.sens !== 'reconnaissance' || q.item.phrase === true)) {
+    e.produitUneFois = true;
+  }
+  majSM2(e, reussi, uneLettre, e.tentatives === 0 &&
+    (q.item.type === 'mot' || q.item.cas === 'situations'));
   majSous(q.carte.sous, reussi);
   sess.perf.push(reussi);
   if (!reussi) {
@@ -1426,9 +1457,12 @@ function regle(q) {
   /* La règle affichée est celle du point testé, résolue par la sous-catégorie
      de la carte : elle ne peut pas porter sur un autre cas. */
   var s = SOUS[q.carte.sous], pt = s && POINTS[s.regle];
-  var h = ['<div class="regle"><span class="titre">' +
-    ech(s ? s.libelle : '') + '</span>'];
-  if (pt) {
+  /* Vocabulaire et phrases du quotidien : la règle générale reste dans
+     l'onglet Règles ; la répéter sous chaque carte ne ferait que du bruit. */
+  var courte = !!s && (s.cas === 'mots' || s.cas === 'situations');
+  var h = ['<div class="regle' + (courte ? ' courte' : '') +
+    '"><span class="titre">' + ech(s ? s.libelle : '') + '</span>'];
+  if (pt && !courte) {
     h.push(ech(pt.regle));
     if (pt.exemples && pt.exemples.length) {
       h.push('<div class="exemples ru">' +

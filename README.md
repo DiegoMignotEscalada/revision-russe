@@ -26,6 +26,17 @@ ajouté** : il est sous droits d'auteur. `.gitignore` bloque tout fichier `.pdf`
 - **Outils** — sauvegarde de la progression dans un fichier, restauration,
   copie de secours, instructions Android, état du service worker.
 
+## Version 3.1 — décembre 2026
+
+Relecture complète : sécurité, langue, méthode.
+
+- Tous les fichiers de données sont à la racine (plus de dossier `data`).
+- 26 phrases des blocs 1 et 2 corrigées : la traduction française ne
+  correspondait pas à la phrase russe.
+- Notes de conjugaison du bloc 5 réécrites ; impératifs inusités retirés.
+- Premier échec sur un mot ou une phrase jamais vus : sans pénalité.
+- Icône adaptée au masque d'Android.
+
 ## Version 3.0 — décembre 2026
 
 - Bloc 5 : contenu réuni des applications déclinaisons, verbes, vocabulaire et
@@ -85,10 +96,10 @@ index.html          structure
 style.css           styles et déclaration des polices
 *.woff2             Spectral et JetBrains Mono, licence SIL OFL 1.1
 app.js              moteur : SRS, sessions, rendu, correction, statistiques
-data/lexique.js     noms et adjectifs, six cas, deux nombres
-data/bloc2.js       verbes, pronoms, comparaison, négation, numéraux
-data/grammaire.js   registre des sous-catégories et points de grammaire
-data/phrases.js     phrases en contexte
+lexique.js         noms et adjectifs, six cas, deux nombres
+bloc2.js           verbes, pronoms, comparaison, négation, numéraux
+grammaire.js       registre des sous-catégories et points de grammaire
+phrases.js         phrases en contexte
 bloc3.js            verbes de mouvement à préfixe
 bloc5.js            vocabulaire, verbes, phrases du quotidien
 bloc4.js            verbes en -нять, mots nouveaux, itinéraire
@@ -131,7 +142,7 @@ jamais été versés. Ils demandent Node et Playwright.
 
 ## Ajouter ou corriger du contenu
 
-Les fichiers `data/*.js` sont la **source de vérité** et s'éditent à la main.
+Les fichiers `*.js` sont la **source de vérité** et s'éditent à la main.
 Corriger une faute ou ajouter un bloc ne demande jamais de toucher à `app.js`.
 
 Chaque fichier déclare une constante globale contenant un littéral JSON strict.

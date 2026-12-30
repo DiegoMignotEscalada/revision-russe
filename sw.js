@@ -3,7 +3,7 @@
    Pour forcer le rechargement des fichiers après un déploiement, incrémenter
    CACHE_VERSION. C'est le seul geste nécessaire. */
 
-const CACHE_VERSION = 'revision-russe-v11';
+const CACHE_VERSION = 'revision-russe-v12';
 
 /* Tout ce que l'application utilise, et rien d'autre. Depuis la version 9, la
    liste ne contient plus aucune adresse distante : les polices sont dans le
@@ -14,15 +14,16 @@ const FICHIERS = [
   './style.css',
   './app.js',
   './manifest.json',
-  './data/grammaire.js',
-  './data/lexique.js',
-  './data/phrases.js',
-  './data/bloc2.js',
+  './grammaire.js',
+  './lexique.js',
+  './phrases.js',
+  './bloc2.js',
   './bloc3.js',
   './bloc4.js',
   './bloc5.js',
   './icone-russe-192.png',
   './icone-russe-512.png',
+  './icone-russe-masque-512.png',
   './spectral-latin-300-normal.woff2',
   './spectral-latin-400-normal.woff2',
   './spectral-latin-600-normal.woff2',

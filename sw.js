@@ -3,11 +3,11 @@
    Pour forcer le rechargement des fichiers après un déploiement, incrémenter
    CACHE_VERSION. C'est le seul geste nécessaire. */
 
-const CACHE_VERSION = 'revision-russe-v9';
+const CACHE_VERSION = 'revision-russe-v11';
 
 /* Tout ce que l'application utilise, et rien d'autre. Depuis la version 9, la
    liste ne contient plus aucune adresse distante : les polices sont dans le
-   dossier polices/. */
+   même dossier. */
 const FICHIERS = [
   './',
   './index.html',
@@ -18,20 +18,21 @@ const FICHIERS = [
   './data/lexique.js',
   './data/phrases.js',
   './data/bloc2.js',
-  './data/bloc3.js',
-  './icones/icone-192.png',
-  './icones/icone-512.png',
-  './icones/icone-maskable-512.png',
-  './polices/spectral-latin-300-normal.woff2',
-  './polices/spectral-latin-400-normal.woff2',
-  './polices/spectral-latin-600-normal.woff2',
-  './polices/spectral-cyrillic-300-normal.woff2',
-  './polices/spectral-cyrillic-400-normal.woff2',
-  './polices/spectral-cyrillic-600-normal.woff2',
-  './polices/jetbrains-mono-latin-400-normal.woff2',
-  './polices/jetbrains-mono-latin-700-normal.woff2',
-  './polices/jetbrains-mono-cyrillic-400-normal.woff2',
-  './polices/jetbrains-mono-cyrillic-700-normal.woff2'
+  './bloc3.js',
+  './bloc4.js',
+  './bloc5.js',
+  './icone-russe-192.png',
+  './icone-russe-512.png',
+  './spectral-latin-300-normal.woff2',
+  './spectral-latin-400-normal.woff2',
+  './spectral-latin-600-normal.woff2',
+  './spectral-cyrillic-300-normal.woff2',
+  './spectral-cyrillic-400-normal.woff2',
+  './spectral-cyrillic-600-normal.woff2',
+  './jetbrains-mono-latin-400-normal.woff2',
+  './jetbrains-mono-latin-700-normal.woff2',
+  './jetbrains-mono-cyrillic-400-normal.woff2',
+  './jetbrains-mono-cyrillic-700-normal.woff2'
 ];
 
 self.addEventListener('install', (ev) => {
@@ -58,7 +59,8 @@ self.addEventListener('activate', (ev) => {
   ev.waitUntil(
     caches.keys()
       .then((cles) => Promise.all(
-        cles.filter((c) => c !== CACHE_VERSION).map((c) => caches.delete(c))
+        /* Le cache est commun à tous les sites du compte : n'effacer que les siens. */
+        cles.filter((c) => c.startsWith('revision-russe-') && c !== CACHE_VERSION).map((c) => caches.delete(c))
       ))
       .then(() => self.clients.claim())
   );

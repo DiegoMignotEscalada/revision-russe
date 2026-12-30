@@ -80,7 +80,7 @@ n'utilise plus que le chemin.
 
 Depuis la version 2, **la page non plus**. La version 1 chargeait deux polices
 chez Google Fonts au premier lancement, ce qui livrait à Google l'adresse IP de
-l'appareil. Les polices sont désormais des fichiers du site, dans `polices/`.
+l'appareil. Les polices sont désormais des fichiers du site, à la racine.
 Vérifié dans un vrai navigateur : aucune requête ne sort de l'origine, en ligne
 comme hors connexion.
 

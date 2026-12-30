@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 
-var VERSION = '2.0 — novembre 2026';
+var VERSION = '3.0 — décembre 2026';
 
 /* L'application refuse de s'afficher dans un cadre : un site tiers ne peut
    donc pas la superposer à autre chose pour détourner des appuis. La
@@ -69,7 +69,9 @@ function echSimple(s) {
     manquants.map(function (r) { return r.fichier; }).join(', '));
 })();
 
-var CLE = 'revision-russe-v1';
+/* Version 3 : nouvelle clé, donc départ de zéro, à la demande de l'utilisateur.
+   L'ancienne progression n'est ni lue ni effacée. */
+var CLE = 'revision-russe-v3';
 /* Copie de l'état remplacé par un import ou un effacement, et copie d'un état
    que l'application n'a pas su relire. Déclarées ICI, avant le premier
    chargement : une constante déclarée plus bas dans le fichier n'a pas encore
@@ -83,12 +85,14 @@ var ACC = '\u0301';
 var CAS = ['nom', 'gen', 'dat', 'acc', 'instr', 'prep'];
 /* Thèmes de niveau 1 des statistiques et des filtres : les six cas du bloc 1,
    puis les familles du bloc 2. */
-var THEMES = CAS.concat(['verbe', 'prefixe', 'pronom', 'comparaison',
+var THEMES = CAS.concat(['verbe', 'prefixe', 'cours4', 'mots', 'situations', 'pronom', 'comparaison',
                          'negation', 'numeral']);
 var NOM_CAS = {
   nom: 'Nominatif', gen: 'Génitif', dat: 'Datif',
   acc: 'Accusatif', instr: 'Instrumental', prep: 'Prépositionnel',
-  verbe: 'Verbes', prefixe: 'Préfixes de mouvement', pronom: 'Pronoms',
+  verbe: 'Verbes', prefixe: 'Préfixes de mouvement',
+  cours4: 'Cours : -нять, mots nouveaux, itinéraire',
+  mots: 'Vocabulaire', situations: 'Phrases du quotidien', pronom: 'Pronoms',
   comparaison: 'Comparaison', negation: 'Négation', numeral: 'Numéraux'
 };
 var ABREV = ['nom', 'gén', 'dat', 'acc', 'instr', 'prép'];
@@ -123,7 +127,9 @@ var LEX = LEXIQUE, PHR = PHRASES, GRAM = GRAMMAIRE;
 var BLOCS_SUP = [];
 if (typeof BLOC2 !== 'undefined' && BLOC2) BLOCS_SUP.push(BLOC2);
 if (typeof BLOC3 !== 'undefined' && BLOC3) BLOCS_SUP.push(BLOC3);
-var DERNIER_COURS = null;
+if (typeof BLOC4 !== 'undefined' && BLOC4) BLOCS_SUP.push(BLOC4);
+if (typeof BLOC5 !== 'undefined' && BLOC5) BLOCS_SUP.push(BLOC5);
+var COURS = [];
 BLOCS_SUP.forEach(function (b) {
   LEX = LEX.concat(b.items || []);
   PHR = PHR.concat(b.phrases || []);
@@ -132,7 +138,7 @@ BLOCS_SUP.forEach(function (b) {
     points: GRAM.points.concat(b.points || [])
   };
   if (b.meta && typeof b.meta === 'object' && b.meta.theme) {
-    DERNIER_COURS = b.meta;
+    COURS.push(b.meta);
   }
 });
 /* Un thème sans aucune sous-catégorie chargée n'est pas proposé : sans le
@@ -160,6 +166,8 @@ LEX.forEach(function (it) {
   var formes = [];
   if (it.type === 'flexion') {
     (it.cellules || []).forEach(function (c) { formes.push(c.forme); });
+  } else if (it.type === 'mot') {
+    formes.push(it.lemme);
   } else {
     (it.type === 'adjectif' ? ['m', 'f', 'n', 'pl'] : ['sg', 'pl'])
       .forEach(function (k) { formes = formes.concat(it[k] || []); });
@@ -212,18 +220,20 @@ CARTES.forEach(function (c) { PAR_ID[c.id] = c; });
    travaillé. La liste est alors tournée à partir du sujet choisi, les autres
    suivant dans le même ordre relatif. */
 var SUJETS = ['prep', 'acc', 'dat', 'instr', 'gen', 'nom', 'genpl',
-              'verbe', 'prefixe', 'pronom', 'divers'];
+              'verbe', 'prefixe', 'cours4', 'mots', 'situations', 'pronom', 'divers'];
 var NOM_SUJET = {
   prep: 'Prépositionnel', acc: 'Accusatif', dat: 'Datif',
   instr: 'Instrumental', gen: 'Génitif singulier', nom: 'Pluriels du nominatif',
   genpl: 'Génitif pluriel', verbe: 'Verbes',
-  prefixe: 'Préfixes de mouvement', pronom: 'Pronoms',
+  prefixe: 'Préfixes de mouvement',
+  cours4: 'Cours : -нять, mots nouveaux, itinéraire',
+  mots: 'Vocabulaire', situations: 'Phrases du quotidien', pronom: 'Pronoms',
   divers: 'Comparaison, négation, nombres'
 };
 /* `flexion` manquait : la comparaison rendait alors « non numérique » pour
    les verbes et les pronoms, et leur ordre d'introduction dépendait du
    navigateur. Les formes passent avant les phrases, comme pour les noms. */
-var PRIORITE_TYPE = { nom: 0, flexion: 0, phrase: 1, adjectif: 2 };
+var PRIORITE_TYPE = { nom: 0, flexion: 0, mot: 0, phrase: 1, adjectif: 2 };
 var ORDRE_FICHIER = table();
 LEX.forEach(function (it, i) { ORDRE_FICHIER[it.id] = i; });
 PHR.forEach(function (p, i) { ORDRE_FICHIER[p.id] = i; });
@@ -699,6 +709,15 @@ function question(carte) {
     if (q.choix && vu && Math.random() < 0.25) q.sens = 'boutons';
     return q;
   }
+  if (it.type === 'mot') {
+    /* Un mot nouveau se découvre du russe vers le français ; il est ensuite
+       demandé surtout dans l'autre sens. Une phrase entière ne se demande que
+       du russe vers le français : la traduction inverse a trop de réponses. */
+    q.genre = 'mot';
+    q.attendu = it.lemme;
+    if (it.phrase || !e || Math.random() < 0.25) q.sens = 'reconnaissance';
+    return q;
+  }
   if (s.genre === 'choix') {
     /* prep_v_na porté par un item lexical : в/на + prépositionnel singulier */
     q.attendu = (it.prep || 'в') + ' ' + (it.sg ? it.sg[5] : it.pl[5]);
@@ -844,6 +863,9 @@ function dessinerExercice() {
     h.push('<div class="question">Traduisez en français.' +
       (it.precision ? ' <span class="dim">(' + ech(it.precision) + ')</span>'
         : '') + '</div>');
+  } else if (it.type === 'mot') {
+    h.push('<div class="invite">' + ech(it.fr) + '</div>');
+    h.push('<div class="question">Écrivez le mot russe.</div>');
   } else if (it.serie) {
     /* Item en série : ses cellules sont étiquetées par un SENS français, non
        par une forme grammaticale. Afficher « ни-…не → nulle part » mêlerait
@@ -949,6 +971,11 @@ function badges(it) {
       ech(LIB_GROUPE[it.groupe] || it.groupe) + '</span>');
     if (it.aspect) b.push('<span class="badge">' + ech(it.aspect) + '</span>');
   }
+  if (it.type === 'mot' && !it.phrase) {
+    /* Le genre n'est annoncé qu'une fois le mot vu : il aide à le retenir. */
+    b.push('<span class="badge">' + ({ m: 'masculin', f: 'féminin', n: 'neutre',
+      pl: 'pluriel' }[it.genre] || 'mot') + '</span>');
+  }
   if (it.type === 'nom') b.push('<span class="badge">' +
     ({ m: 'masculin', f: 'féminin', n: 'neutre' }[it.genre] || '') + '</span>');
   if (it.anime) b.push('<span class="badge">animé</span>');
@@ -977,11 +1004,21 @@ function repondre(saisie) {
     var cible = normFr(donne);
     reussi = refs.indexOf(cible) >= 0;
     attenduAff = q.item.fr;
+    if (q.item.type === 'mot') {
+      var libre = motFr(donne);
+      reussi = !!libre && (motFr(q.item.fr) === libre || homos.some(function (x) {
+        return String(x.fr || '').replace(/\([^)]*\)/g, '').split(/ \/ |[,;]/)
+          .some(function (g) { return motFr(g) === libre; });
+      }));
+      /* Une traduction peut être juste sans être identique au corrigé. */
+      if (!reussi && libre) { demanderAvis(donne, attenduAff); return; }
+    }
   } else {
     /* Correction stricte, mais une forme réellement variable ne doit pas
        compter comme faute : тёть à côté de тётей, ре́кам à côté de река́м,
        ча́ю à côté de ча́я. Les variantes sont déclarées dans les données. */
     var cibles = [q.attendu].concat(variantesAcceptees(q));
+    if (q.item.type === 'mot') cibles = cibles.concat(synonymes(q.item));
     var saisi = normaliser(donne);
     reussi = cibles.some(function (c) { return normaliser(c) === saisi; });
     if (!reussi && saisi) {
@@ -991,6 +1028,40 @@ function repondre(saisie) {
     }
   }
 
+  noter(reussi, uneLettre, donne, attenduAff);
+}
+
+/* Traduction en français : article, accents et ponctuation ne comptent pas. */
+function motFr(s) {
+  return normFr(String(s).replace(/œ/gi, 'oe').replace(/[!?.,;:…«»"]/g, ' '))
+    .replace(/^(?:(?:le|la|les|un|une|des|du) |l')/, '').trim();
+}
+/* Deux mots russes de même traduction exacte sont tous deux acceptés. */
+function synonymes(it) {
+  return LEX.filter(function (x) {
+    return x.type === 'mot' && x !== it && !x.phrase && normFr(x.fr) === normFr(it.fr);
+  }).map(function (x) { return x.lemme; });
+}
+function demanderAvis(donne, attendu) {
+  sess.phase = 'avis';
+  var h = '<div class="carte entree"><div class="consigne">Comparez avec le ' +
+    'corrigé</div><div class="invite"><span class="ru">' + ech(sess.q.attendu) +
+    '</span></div><div class="question">Votre réponse : ' + ech(donne) +
+    '</div><div class="question"><b>' + ech(attendu) + '</b></div></div>' +
+    '<button class="primaire" id="avis-oui">Même sens : juste</button>' +
+    '<div class="e8"></div><button class="plein" id="avis-non">Sens différent : ' +
+    'faux</button>';
+  el('vue').innerHTML = h;
+  el('avis-oui').addEventListener('click', function () {
+    if (sess && sess.phase === 'avis') noter(true, false, donne, attendu);
+  });
+  el('avis-non').addEventListener('click', function () {
+    if (sess && sess.phase === 'avis') noter(false, false, donne, attendu);
+  });
+}
+
+function noter(reussi, uneLettre, donne, attenduAff) {
+  var q = sess.q;
   var e = etat.etats[q.carte.id] || (etat.etats[q.carte.id] = creerEtat());
   if (reussi && q.sens !== 'reconnaissance') e.produitUneFois = true;
   majSM2(e, reussi, uneLettre);
@@ -1193,7 +1264,7 @@ function itemPorteur(q) {
     return ITEMS[q.item.porteur];
   }
   var ind = q.item.indice ? sansAcc(q.item.indice).toLowerCase() : '';
-  if (PAR_LEMME[ind]) return PAR_LEMME[ind];
+  if (ind && PAR_LEMME[ind]) return PAR_LEMME[ind];
   /* l'indice peut nommer une paire ou une liste : « идти́ / ходи́ть »,
      « никогда, никто, ничего ». On essaie chaque terme. */
   var termes = ind.split(/[/,;]/);
@@ -1234,7 +1305,7 @@ function porteLaForme(it, forme) {
 }
 function paradigme(q) {
   var it = itemPorteur(q);
-  if (!it) return '';
+  if (!it || it.type === 'mot') return '';
   if (it.type === 'flexion') return grilleFlexion(it, q);
   if (it.type === 'adjectif') return grilleAdj(it, q);
   return grilleNom(it, q);
@@ -1541,8 +1612,10 @@ function vuePratiquer() {
   h.push('</div>');
 
   /* --- raccourci vers le dernier cours --- */
-  if (DERNIER_COURS && THEMES.indexOf(DERNIER_COURS.theme) >= 0) {
-    var th = DERNIER_COURS.theme, tot = 0, neuves = 0;
+  /* Du plus récent au plus ancien. */
+  COURS.slice().reverse().forEach(function (meta, rang) {
+    if (THEMES.indexOf(meta.theme) < 0) return;
+    var th = meta.theme, tot = 0, neuves = 0;
     CARTES.forEach(function (c) {
       var sc = SOUS[c.sous];
       if (!sc || sc.cas !== th) return;
@@ -1550,16 +1623,18 @@ function vuePratiquer() {
       if (!etatDe(c.id)) neuves += 1;
     });
     var seul = rg.cas.length === 1 && rg.cas[0] === th && !rg.cats.length;
-    h.push('<div class="carte"><h3>Dernier cours</h3>' +
-      '<div class="question"><b>' + ech(DERNIER_COURS.titre || NOM_CAS[th]) +
-      '</b>' + (DERNIER_COURS.cours ? ' <span class="dim">— ' +
-        ech(DERNIER_COURS.cours) + '</span>' : '') + '<br>' + tot +
+    h.push('<div class="carte"><h3>' + (rang ? 'Cours précédent'
+      : 'Dernier cours') + '</h3>' +
+      '<div class="question"><b>' + ech(meta.titre || NOM_CAS[th]) +
+      '</b>' + (meta.cours ? ' <span class="dim">— ' +
+        ech(meta.cours) + '</span>' : '') + '<br>' + tot +
       ' cartes, dont ' + neuves + ' jamais vues.</div>' +
       (seul ? '<div class="question dim">Le filtre est déjà réglé sur ce ' +
         'thème : « Commencer » ne servira que ces cartes.</div>'
-        : '<button class="plein" id="go-cours">Travailler uniquement ce ' +
+        : '<button class="plein" data-cours="' + ech(th) + '"' +
+          (rang ? '' : ' id="go-cours"') + '>Travailler uniquement ce ' +
           'thème</button>') + '</div>');
-  }
+  });
 
   /* --- réglages, repliés : on n'y touche pas à chaque séance --- */
   h.push('<details id="d-reglages"' + (ouverts['d-reglages'] ? ' open' : '') +
@@ -1658,12 +1733,14 @@ function vuePratiquer() {
       rg.cas = []; rg.cats = []; sauver(); vuePratiquer();
     });
   }
-  if (el('go-cours')) {
-    el('go-cours').addEventListener('click', function () {
-      rg.cas = [DERNIER_COURS.theme]; rg.cats = []; sauver(); vuePratiquer();
-      window.scrollTo(0, 0);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cours]'),
+    function (b) {
+      b.addEventListener('click', function () {
+        rg.cas = [b.getAttribute('data-cours')]; rg.cats = [];
+        sauver(); vuePratiquer();
+        window.scrollTo(0, 0);
+      });
     });
-  }
   ['d-reglages', 'd-ordre', 'd-filtres'].forEach(function (id) {
     el(id).addEventListener('toggle', function () { ouverts[id] = this.open; });
   });

@@ -15,12 +15,12 @@ Trois familles de fichiers. Seule la première fait tourner l'application.
 |---|---|
 | `index.html` | La page. |
 | `style.css` | Toute la mise en forme. |
-| `polices/` | Dix fichiers de polices, servis par le site lui-même. |
+| `*.woff2` | Dix fichiers de polices, servis par le site lui-même. |
 | `app.js` | Le moteur : sessions, correction, répétition espacée, statistiques. |
 | `data/lexique.js` | 344 noms et 44 adjectifs, avec leurs douze formes. |
 | `data/bloc2.js` | Verbes, pronoms, comparaison, négation, numéraux. |
 | `data/phrases.js` | 111 phrases en contexte. |
-| `data/bloc3.js` | Verbes de mouvement à préfixe : 161 cartes. |
+| `bloc3.js` | Verbes de mouvement à préfixe : 161 cartes. |
 | `data/grammaire.js` | Les 22 points de grammaire et les 51 sous-catégories. |
 | `sw.js` | Le fichier qui permet le fonctionnement hors connexion. |
 | `manifest.json` | Ce qui rend l'application installable sur Android. |

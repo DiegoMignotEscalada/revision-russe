@@ -26,12 +26,26 @@ ajouté** : il est sous droits d'auteur. `.gitignore` bloque tout fichier `.pdf`
 - **Outils** — sauvegarde de la progression dans un fichier, restauration,
   copie de secours, instructions Android, état du service worker.
 
+## Version 3.0 — décembre 2026
+
+- Bloc 5 : contenu réuni des applications déclinaisons, verbes, vocabulaire et
+  situations, sans les doublons. Ces quatre applications sont remplacées.
+- Départ de zéro : la progression est enregistrée sous une nouvelle clé.
+- Nouvelle icône, à la racine.
+
+## Version 2.1 — décembre 2026
+
+- Bloc 4 : pages de cours transmises le 30 décembre 2026.
+- `bloc3.js`, `bloc4.js` et les polices sont à la racine, et non dans des
+  sous-dossiers : l'envoi par glisser-déposer sur GitHub perdait ces derniers.
+- Un raccourci par cours sur l'écran Pratiquer.
+
 ## Version 2 — novembre 2026
 
 Forme uniquement ; la répétition espacée et la correction sont inchangées.
 
 - **Sécurité.** Plus aucune requête vers un tiers : les polices sont dans
-  `polices/`. Politique de sécurité sans dérogation : les styles sont dans
+  la racine du site. Politique de sécurité sans dérogation : les styles sont dans
   `style.css`. L'import passe par le même assainissement que le chargement.
   L'application refuse de s'afficher dans un cadre.
 - **Sauvegarde.** Export dans un fichier ou par la feuille de partage, import
@@ -69,13 +83,15 @@ python3 -m http.server 8000
 ```
 index.html          structure
 style.css           styles et déclaration des polices
-polices/            Spectral et JetBrains Mono, licence SIL OFL 1.1
+*.woff2             Spectral et JetBrains Mono, licence SIL OFL 1.1
 app.js              moteur : SRS, sessions, rendu, correction, statistiques
 data/lexique.js     noms et adjectifs, six cas, deux nombres
 data/bloc2.js       verbes, pronoms, comparaison, négation, numéraux
 data/grammaire.js   registre des sous-catégories et points de grammaire
 data/phrases.js     phrases en contexte
-data/bloc3.js       verbes de mouvement à préfixe
+bloc3.js            verbes de mouvement à préfixe
+bloc5.js            vocabulaire, verbes, phrases du quotidien
+bloc4.js            verbes en -нять, mots nouveaux, itinéraire
 sw.js               service worker
 manifest.json       manifeste PWA
 SPEC.md             spécification de référence
